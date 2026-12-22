@@ -33,14 +33,14 @@ Jika Anda nyaman membuka Terminal (Mac/Linux) atau PowerShell (Windows), cukup j
 
 **Linux / macOS:**
 ```bash
-git clone https://github.com/akal-lm/akal-starter.git
+git clone https://github.com/luqni/akal-starter.git
 cd akal-starter
 bash install.sh
 ```
 
 **Windows (PowerShell):**
 ```powershell
-git clone https://github.com/akal-lm/akal-starter.git
+git clone https://github.com/luqni/akal-starter.git
 cd akal-starter
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
