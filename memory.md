@@ -1,0 +1,13 @@
+# Memory — akal-starter
+
+> Repo publik implementasi ekosistem Model Akal untuk pengguna umum (non-teknis & pemula).
+
+## Tujuan
+Menyediakan jalur paling mudah bagi teman-teman dan komunitas umum untuk mencoba menjalankan ekosistem Model Akal (`Akal-1B`, `Akal-Nano-270M`, `Akal-Embed-Indo`, `Akal-Islamic-1B`) secara offline di perangkat masing-masing (Laptop Windows/Mac/Linux maupun HP Android/iPhone).
+
+## Log Keputusan & Catatan Khusus
+• 2026-12-22: Memisahkan repo publik `akal-starter` dari repo riset `edge-llm-lab` agar pengguna awam tidak bingung oleh skrip benchmark/training.
+• 2026-12-22: Menyediakan 3 jalur utama:
+  1. Panduan GUI tanpa terminal (`guides/PANDUAN_HP_ANDROID_IOS.md` via PocketPal AI, `guides/PANDUAN_GUI_LAPTOP.md` via LM Studio & Jan.ai).
+  2. Installer 1-baris Ollama (`install.sh` & `install.ps1`) + `ollama/Modelfile.*` dengan template Gemma-3 yang presisi.
+  3. Web UI Chat + RAG Dokumen Lokal (`web-rag/app.py`, `web-rag/index.html`) menggunakan `llama-cpp-python` dan `email.parser.BytesParser` (kompatibel Python 3.8–3.14+ tanpa modul `cgi`).

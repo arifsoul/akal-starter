@@ -1,0 +1,4 @@
+llama-cpp-python>=0.3.2
+huggingface-hub>=0.24.0
+numpy>=1.26.0
+pypdf>=4.0.0

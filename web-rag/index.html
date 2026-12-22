@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akal Starter — Chat & Tanya Dokumen Lokal</title>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface-alt: #f0eee8;
+      --text: #1c1e21;
+      --muted: #60646c;
+      --accent: #166534;
+      --accent-soft: #e8f5ee;
+      --border: #e2dfd7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .mode-btn, .upload-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .doc-status {
+      background: var(--surface-alt);
+      padding: 8px 20px;
+      font-size: 13px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      padding: 12px 16px;
+      border-radius: 12px;
+      line-height: 1.55;
+      font-size: 14.5px;
+      max-width: 88%;
+      white-space: pre-wrap;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .meta {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sources {
+      margin-top: 6px;
+      font-size: 12px;
+      background: var(--surface-alt);
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: var(--text);
+    }
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .input-wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      min-height: 44px;
+      max-height: 140px;
+    }
+    button.send {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.send:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Akal Starter</span>
+      <span class="badge">100% Lokal & Offline</span>
+    </div>
+    <div class="controls">
+      <button class="mode-btn active" id="btn-chat" onclick="setMode('chat')">Chat Biasa</button>
+      <button class="mode-btn" id="btn-rag" onclick="setMode('rag')">Tanya Dokumen</button>
+      <label class="upload-btn" for="file-input">+ Unggah TXT/PDF</label>
+      <input id="file-input" type="file" accept=".txt,.md,.pdf" style="display:none" onchange="uploadDoc(event)" />
+    </div>
+  </header>
+
+  <div class="doc-status">
+    <span id="doc-info">Dokumen aktif: memuat...</span>
+    <span id="mode-hint">Mode: Chat Biasa (Akal-1B)</span>
+  </div>
+
+  <main id="messages">
+    <div class="msg assistant">Halo! Saya <b>Akal-1B</b> yang berjalan langsung di perangkat Anda.
+Pilih <b>Chat Biasa</b> untuk ngobrol santai, atau pilih <b>Tanya Dokumen</b> untuk bertanya berdasarkan isi file TXT/PDF yang Anda unggah.</div>
+  </main>
+
+  <footer>
+    <div class="input-wrap">
+      <textarea id="prompt" rows="1" placeholder="Ketik pertanyaan Anda di sini... (Enter untuk kirim)" onkeydown="handleKey(event)"></textarea>
+      <button class="send" id="send-btn" onclick="sendMessage()">Kirim</button>
+    </div>
+  </footer>
+
+  <script>
+    let currentMode = 'chat';
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        document.getElementById('doc-info').textContent =
+          `Dokumen aktif: ${data.doc_name} (${data.chunks} bagian)`;
+      } catch (e) {
+        document.getElementById('doc-info').textContent = 'Gagal memuat status dokumen.';
+      }
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('btn-chat').classList.toggle('active', mode === 'chat');
+      document.getElementById('btn-rag').classList.toggle('active', mode === 'rag');
+      document.getElementById('mode-hint').textContent =
+        mode === 'chat'
+          ? 'Mode: Chat Biasa (Akal-1B)'
+          : 'Mode: Tanya Dokumen (Akal-Embed + Akal-1B)';
+    }
+
+    function appendMessage(role, text, metaText = '', sources = []) {
+      const box = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+
+      if (sources && sources.length > 0) {
+        const srcDiv = document.createElement('div');
+        srcDiv.className = 'sources';
+        srcDiv.innerHTML = '<b>Rujukan Dokumen:</b><br>' +
+          sources.map((s, i) => `${i + 1}. (${(s.score * 100).toFixed(0)}%) ${escapeHtml(s.text.slice(0, 160))}...`).join('<br>');
+        div.appendChild(srcDiv);
+      }
+
+      if (metaText) {
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'meta';
+        metaDiv.textContent = metaText;
+        div.appendChild(metaDiv);
+      }
+
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    async function uploadDoc(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append('file', file);
+
+      document.getElementById('doc-info').textContent = `Memproses ${file.name}...`;
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal mengunggah file');
+        setMode('rag');
+        await refreshStatus();
+        appendMessage('assistant', `Dokumen "${data.doc_name}" berhasil dimuat (${data.chunks} bagian). Silakan ajukan pertanyaan terkait isi dokumen tersebut.`);
+      } catch (err) {
+        alert(err.message);
+        await refreshStatus();
+      }
+      event.target.value = '';
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('prompt');
+      const btn = document.getElementById('send-btn');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendMessage('user', text);
+      input.value = '';
+      btn.disabled = true;
+      const waitNode = appendMessage('assistant', 'Sedang berpikir...');
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, mode: currentMode })
+        });
+        const data = await res.json();
+        waitNode.remove();
+        if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan');
+        appendMessage(
+          'assistant',
+          data.reply,
+          `Waktu proses: ${data.elapsed_s.toFixed(2)} detik | Mode: ${currentMode.toUpperCase()}`,
+          data.sources || []
+        );
+      } catch (err) {
+        waitNode.textContent = 'Maaf, terjadi kesalahan: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        input.focus();
+      }
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    refreshStatus();
+  </script>
+</body>
+</html>

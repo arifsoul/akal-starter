@@ -1,0 +1,15 @@
+FROM ./akal-nano-270m-q4_k_m.gguf
+
+TEMPLATE """<start_of_turn>user
+{{ .Prompt }}<end_of_turn>
+<start_of_turn>model
+{{ .Response }}<end_of_turn>"""
+
+SYSTEM """Kamu adalah Akal Nano, asisten AI super ringan berbahasa Indonesia yang ringkas dan to the point."""
+
+PARAMETER stop "<end_of_turn>"
+PARAMETER stop "<eos>"
+PARAMETER temperature 0.2
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.1
+PARAMETER num_ctx 1024

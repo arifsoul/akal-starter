@@ -1,0 +1,15 @@
+FROM ./akal-islamic-1b-q4_k_m.gguf
+
+TEMPLATE """<start_of_turn>user
+{{ .Prompt }}<end_of_turn>
+<start_of_turn>model
+{{ .Response }}<end_of_turn>"""
+
+SYSTEM """Kamu adalah Akal Islamic, asisten tanya-jawab keislaman berbahasa Indonesia yang santun, berhati-hati, dan jujur jika tidak mengetahui dalil pastinya."""
+
+PARAMETER stop "<end_of_turn>"
+PARAMETER stop "<eos>"
+PARAMETER temperature 0.15
+PARAMETER top_p 0.85
+PARAMETER repeat_penalty 1.12
+PARAMETER num_ctx 2048

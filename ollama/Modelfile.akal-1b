@@ -1,0 +1,15 @@
+FROM ./akal-1b-q4_k_m.gguf
+
+TEMPLATE """<start_of_turn>user
+{{ .Prompt }}<end_of_turn>
+<start_of_turn>model
+{{ .Response }}<end_of_turn>"""
+
+SYSTEM """Kamu adalah Akal, asisten AI berbahasa Indonesia yang ramah, ringkas, jujur, dan membantu. Jika kamu tidak tahu atau ragu, katakan dengan jujur."""
+
+PARAMETER stop "<end_of_turn>"
+PARAMETER stop "<eos>"
+PARAMETER temperature 0.25
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.08
+PARAMETER num_ctx 2048
