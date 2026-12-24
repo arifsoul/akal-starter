@@ -50,19 +50,25 @@ Installer akan otomatis mengecek Ollama, mengunduh model Akal pilihan Anda, mema
 ---
 
 ### Cara 3: Web UI Lokal + Tanya-Jawab Dokumen (RAG Offline)
-Ingin tampilan web mirip ChatGPT yang bisa membaca file `.txt`, `.md`, atau `.pdf` milik Anda secara offline?
+Ingin tampilan web mirip ChatGPT atau CLI praktis yang bisa membaca file `.txt`, `.md`, atau `.pdf` milik Anda secara offline?
 
+Cukup 1 perintah menggunakan skrip siap pakai:
+
+**Linux / macOS:**
 ```bash
 cd akal-starter/web-rag
-python3 -m venv .venv
-
-# Aktifkan virtual environment:
-# Linux/macOS: source .venv/bin/activate
-# Windows:     .venv\Scripts\activate
-
-pip install -r requirements.txt
-python app.py
+bash run_rag.sh
 ```
+
+**Windows (PowerShell):**
+```powershell
+cd akal-starter\web-rag
+powershell -ExecutionPolicy Bypass -File run_rag.ps1
+```
+
+Atau jalankan mode **RAG CLI interaktif di terminal** dengan `bash run_rag.sh --cli` (atau `python rag_cli.py --doc contoh_dokumen/panduan_umkm.txt --q "..."`).
+
+📖 **Tutorial Lengkap Implementasi RAG**: Baca [Panduan Implementasi RAG Offline](guides/PANDUAN_IMPLEMENTASI_RAG.md) untuk memahami alur *chunking*, *embedding* (`Akal-Embed-Indo`), dan contoh kode Python siap pakai.
 
 Setelah selesai mengunduh model otomatis (~887 MB total untuk `Akal-1B` + `Akal-Embed-Indo`), buka browser ke **`http://localhost:8000`**.
 

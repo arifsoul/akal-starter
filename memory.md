@@ -11,3 +11,4 @@ Menyediakan jalur paling mudah bagi teman-teman dan komunitas umum untuk mencoba
   1. Panduan GUI tanpa terminal (`guides/PANDUAN_HP_ANDROID_IOS.md` via PocketPal AI, `guides/PANDUAN_GUI_LAPTOP.md` via LM Studio & Jan.ai).
   2. Installer 1-baris Ollama (`install.sh` & `install.ps1`) + `ollama/Modelfile.*` dengan template Gemma-3 yang presisi.
   3. Web UI Chat + RAG Dokumen Lokal (`web-rag/app.py`, `web-rag/index.html`) menggunakan `llama-cpp-python` dan `email.parser.BytesParser` (kompatibel Python 3.8–3.14+ tanpa modul `cgi`).
+• 2026-12-24: Menambahkan tutorial implementasi RAG (`guides/PANDUAN_IMPLEMENTASI_RAG.md`), skrip CLI RAG praktis (`web-rag/rag_cli.py`), serta skrip 1-perintah `web-rag/run_rag.sh` dan `web-rag/run_rag.ps1`.
