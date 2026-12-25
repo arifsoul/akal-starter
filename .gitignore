@@ -6,3 +6,7 @@ __pycache__/
 .DS_Store
 models/
 .akal-models/
+
+mcu/c99_portable_example/main_router_q4
+mcu/c99_portable_example/main_tinylm_q4
+mcu/c99_portable_example/*.bin

@@ -12,3 +12,4 @@ Menyediakan jalur paling mudah bagi teman-teman dan komunitas umum untuk mencoba
   2. Installer 1-baris Ollama (`install.sh` & `install.ps1`) + `ollama/Modelfile.*` dengan template Gemma-3 yang presisi.
   3. Web UI Chat + RAG Dokumen Lokal (`web-rag/app.py`, `web-rag/index.html`) menggunakan `llama-cpp-python` dan `email.parser.BytesParser` (kompatibel Python 3.8–3.14+ tanpa modul `cgi`).
 • 2026-12-24: Menambahkan tutorial implementasi RAG (`guides/PANDUAN_IMPLEMENTASI_RAG.md`), skrip CLI RAG praktis (`web-rag/rag_cli.py`), serta skrip 1-perintah `web-rag/run_rag.sh` dan `web-rag/run_rag.ps1`.
+• 2026-12-25: Menambahkan paket sample implementasi **Akal-MCU (IoT & Mikrokontroler)** di `mcu/` (`wemos_d1_mini_demo/`, `esp32_relay_demo/`, `c99_portable_example/`) serta panduan `guides/PANDUAN_MCU_IOT.md` dan Cara 4 di `README.md`.
