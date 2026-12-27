@@ -252,11 +252,17 @@ def segment_bilingual_tts(text: str) -> list[tuple[str, str]]:
         if not chunk:
             continue
         if _ARABIC_SCRIPT_RE.fullmatch(chunk):
-            segments.append(("ar", chunk))
+            if segments and segments[-1][0] == "ar":
+                segments[-1] = ("ar", f"{segments[-1][1]}، {chunk}")
+            else:
+                segments.append(("ar", chunk))
         else:
             norm_id = normalize_indonesian_tts(chunk).rstrip(".")
             if norm_id:
-                segments.append(("id", norm_id))
+                if segments and segments[-1][0] == "id":
+                    segments[-1] = ("id", f"{segments[-1][1]}, {norm_id}")
+                else:
+                    segments.append(("id", norm_id))
     return segments or [("id", normalize_indonesian_tts(text))]
 
 

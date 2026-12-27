@@ -105,24 +105,48 @@ class AkalVoiceEngine:
             wav_np = wav_np * (0.85 / peak)
         return wav_np
 
-    def _stitch_segments(self, chunks: list[np.ndarray], crossfade_ms: int = 25) -> np.ndarray:
+    def _trim_edges_soft(self, wav: np.ndarray) -> np.ndarray:
+        wav_np = np.asarray(wav, dtype=np.float32)
+        if len(wav_np) == 0:
+            return wav_np
+        non_sil = np.where(np.abs(wav_np) > 0.015)[0]
+        if len(non_sil) > 0:
+            pad_pre = int(0.03 * self.sample_rate)
+            pad_post = int(0.05 * self.sample_rate)
+            return wav_np[max(0, int(non_sil[0]) - pad_pre):min(len(wav_np), int(non_sil[-1]) + pad_post)]
+        return wav_np
+
+    def _stitch_segments(self, chunks: list[np.ndarray], crossfade_ms: int = 35, pause_ms: int = 75) -> np.ndarray:
         if not chunks:
             return np.zeros(0, dtype=np.float32)
-        if len(chunks) == 1:
-            return chunks[0]
-        cf = int(self.sample_rate * crossfade_ms / 1000.0)
-        out = chunks[0].astype(np.float32)
-        for nxt in chunks[1:]:
-            nxt_f = nxt.astype(np.float32)
-            if cf > 0 and len(out) > cf and len(nxt_f) > cf:
-                fade_out = np.linspace(1.0, 0.0, cf, dtype=np.float32)
-                fade_in = np.linspace(0.0, 1.0, cf, dtype=np.float32)
-                blended = out[-cf:] * fade_out + nxt_f[:cf] * fade_in
-                out = np.concatenate([out[:-cf], blended, nxt_f[cf:]])
-            else:
-                pause = np.zeros(int(self.sample_rate * 0.04), dtype=np.float32)
-                out = np.concatenate([out, pause, nxt_f])
-        return out
+        trimmed = [self._trim_edges_soft(c) for c in chunks if len(c) > 0]
+        if not trimmed:
+            return np.zeros(0, dtype=np.float32)
+        if len(trimmed) == 1:
+            return trimmed[0]
+
+        # Match RMS loudness across segments so transitions never jump in volume
+        ref_rms = float(np.sqrt(np.mean(trimmed[0] ** 2))) + 1e-6
+        matched = [trimmed[0]]
+        for seg in trimmed[1:]:
+            seg_rms = float(np.sqrt(np.mean(seg ** 2))) + 1e-6
+            gain = np.clip(ref_rms / seg_rms, 0.7, 1.4)
+            matched.append(seg * gain)
+
+        fade_len = int(self.sample_rate * crossfade_ms / 1000.0)
+        pause = np.zeros(int(self.sample_rate * pause_ms / 1000.0), dtype=np.float32)
+        parts = []
+        for idx, seg in enumerate(matched):
+            s = seg.astype(np.float32).copy()
+            if fade_len > 0 and len(s) > fade_len * 2:
+                if idx > 0:
+                    s[:fade_len] *= np.linspace(0.0, 1.0, fade_len, dtype=np.float32)
+                if idx < len(matched) - 1:
+                    s[-fade_len:] *= np.linspace(1.0, 0.0, fade_len, dtype=np.float32)
+            parts.append(s)
+            if idx < len(matched) - 1:
+                parts.append(pause)
+        return np.concatenate(parts)
 
     def _generate_segment(self, seg_text: str, seg_lang: str, temp: float, resolved_voice) -> np.ndarray:
         word_count = max(1, len(seg_text.split()))
@@ -168,13 +192,12 @@ class AkalVoiceEngine:
         if normalize and lang == "id" and bilingual_ar:
             segments = segment_bilingual_tts(text)
             clean_text = " ".join(s for _, s in segments)
+            seg_temp = min(temp, 0.35)
             raw_chunks = [
-                self._trim_and_normalize(
-                    self._generate_segment(seg_text, seg_lang, temp, resolved_voice)
-                )
+                self._generate_segment(seg_text, seg_lang, seg_temp, resolved_voice)
                 for seg_lang, seg_text in segments
             ]
-            wav_np = self._stitch_segments(raw_chunks)
+            wav_np = self._trim_and_normalize(self._stitch_segments(raw_chunks))
         else:
             clean_text = normalize_indonesian_tts(text) if (normalize and lang == "id") else text.strip()
             wav_np = self._generate_segment(clean_text, lang, temp, resolved_voice)
