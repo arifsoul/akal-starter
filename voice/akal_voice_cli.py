@@ -16,7 +16,7 @@ import numpy as np
 import soundfile as sf
 from pokka import PokkaTTS
 
-from normalizer_id import normalize_indonesian_tts
+from normalizer_id import normalize_indonesian_tts, segment_bilingual_tts
 
 
 AUDIO_EXTS = {".wav", ".ogg", ".oga", ".mp3", ".flac", ".m4a", ".opus"}
@@ -105,26 +105,33 @@ class AkalVoiceEngine:
             wav_np = wav_np * (0.85 / peak)
         return wav_np
 
-    def synthesize(
-        self,
-        text: str,
-        lang: str = "id",
-        voice: Optional[str] = None,
-        temp: float = 0.65,
-        normalize: bool = True,
-        max_clone_sec: float = 5.0,
-    ):
-        clean_text = normalize_indonesian_tts(text) if (normalize and lang == "id") else text.strip()
-        word_count = max(1, len(clean_text.split()))
-        max_expected_sec = max(6.0, word_count * 1.1 + 4.0)
+    def _stitch_segments(self, chunks: list[np.ndarray], crossfade_ms: int = 25) -> np.ndarray:
+        if not chunks:
+            return np.zeros(0, dtype=np.float32)
+        if len(chunks) == 1:
+            return chunks[0]
+        cf = int(self.sample_rate * crossfade_ms / 1000.0)
+        out = chunks[0].astype(np.float32)
+        for nxt in chunks[1:]:
+            nxt_f = nxt.astype(np.float32)
+            if cf > 0 and len(out) > cf and len(nxt_f) > cf:
+                fade_out = np.linspace(1.0, 0.0, cf, dtype=np.float32)
+                fade_in = np.linspace(0.0, 1.0, cf, dtype=np.float32)
+                blended = out[-cf:] * fade_out + nxt_f[:cf] * fade_in
+                out = np.concatenate([out[:-cf], blended, nxt_f[cf:]])
+            else:
+                pause = np.zeros(int(self.sample_rate * 0.04), dtype=np.float32)
+                out = np.concatenate([out, pause, nxt_f])
+        return out
 
-        t0 = time.perf_counter()
-        kwargs = {"lang": lang, "temp": temp}
-        resolved_voice = self._prepare_voice(voice, max_seconds=max_clone_sec)
+    def _generate_segment(self, seg_text: str, seg_lang: str, temp: float, resolved_voice) -> np.ndarray:
+        word_count = max(1, len(seg_text.split()))
+        max_expected_sec = max(6.0, word_count * 1.1 + 4.0)
+        kwargs = {"lang": seg_lang, "temp": temp}
         if resolved_voice is not None:
             kwargs["voice"] = resolved_voice
 
-        wav, info = self.tts.generate(clean_text, **kwargs)
+        wav, info = self.tts.generate(seg_text, **kwargs)
         wav_np = np.asarray(wav, dtype=np.float32)
         rms = float(np.sqrt(np.mean(wav_np ** 2))) if len(wav_np) else 0.0
         hit_cap = any(c.get("hit_cap") for c in (info or {}).get("chunks", []))
@@ -134,14 +141,41 @@ class AkalVoiceEngine:
             retry_kwargs = dict(kwargs)
             retry_kwargs["temp"] = max(0.7, temp + 0.15)
             retry_kwargs["seed"] = 1337
-            wav2, info2 = self.tts.generate(clean_text, **retry_kwargs)
+            wav2, info2 = self.tts.generate(seg_text, **retry_kwargs)
             wav2_np = np.asarray(wav2, dtype=np.float32)
             rms2 = float(np.sqrt(np.mean(wav2_np ** 2))) if len(wav2_np) else 0.0
             hit_cap2 = any(c.get("hit_cap") for c in (info2 or {}).get("chunks", []))
             if (not hit_cap2 and hit_cap) or (rms2 > rms * 1.25):
-                wav_np, info = wav2_np, info2
+                wav_np = wav2_np
+        return wav_np
 
-        wav_np = self._trim_and_normalize(wav_np)
+    def synthesize(
+        self,
+        text: str,
+        lang: str = "id",
+        voice: Optional[str] = None,
+        temp: float = 0.65,
+        normalize: bool = True,
+        max_clone_sec: float = 5.0,
+        bilingual_ar: bool = True,
+    ):
+        t0 = time.perf_counter()
+        resolved_voice = self._prepare_voice(voice, max_seconds=max_clone_sec)
+
+        if normalize and lang == "id" and bilingual_ar:
+            segments = segment_bilingual_tts(text)
+            clean_text = " ".join(s for _, s in segments)
+            raw_chunks = [
+                self._trim_and_normalize(
+                    self._generate_segment(seg_text, seg_lang, temp, resolved_voice)
+                )
+                for seg_lang, seg_text in segments
+            ]
+            wav_np = self._stitch_segments(raw_chunks)
+        else:
+            clean_text = normalize_indonesian_tts(text) if (normalize and lang == "id") else text.strip()
+            wav_np = self._generate_segment(clean_text, lang, temp, resolved_voice)
+            wav_np = self._trim_and_normalize(wav_np)
 
         gen_sec = time.perf_counter() - t0
         final_dur = len(wav_np) / self.sample_rate

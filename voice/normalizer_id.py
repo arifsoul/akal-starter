@@ -132,12 +132,35 @@ def normalize_indonesian_tts(text: str) -> str:
     islamic_subs = [
         (r"\bHR\.?\s+", "hadits riwayat "),
         (r"\bSAW\.?\b", "shallallahu alaihi wasallam"),
-        (r"\bSWT\.?\b", "subhanahu wa ta'ala"),
+        (r"\bSWT\.?\b", "subhanahu wa taala"),
         (r"\bRA\.?\b", "radhiyallahu anhu"),
         (r"\bAS\.?\b", "alaihissalam"),
     ]
     for pat, rep in islamic_subs:
         t = re.sub(pat, rep, t)
+
+    # 3b. Perapihan fonetik kosakata Arab/Islami agar tidak patah di G2P Indonesia
+    phonetic_subs = [
+        (r"\bAssalamu'?alaikum\b", "assalamualaikum"),
+        (r"\bWa'?alaikumussalam\b", "waalaikumussalam"),
+        (r"\bMasya\s*Alla+h\b", "masya allah"),
+        (r"\bInsya\s*Alla+h\b", "insya allah"),
+        (r"\bAl-?Qur'?an\b", "al kuran"),
+        (r"\bQur'?an\b", "kuran"),
+        (r"\bSyari'?ah\b", "syariah"),
+        (r"\bRaka'?at\b", "rakaat"),
+        (r"\bMu'?min\b", "mukmin"),
+        (r"\bNi'?mat\b", "nikmat"),
+        (r"\bMa'?ruf\b", "makruf"),
+        (r"\bJum'?at\b", "jumat"),
+        (r"\bDo'?a\b", "doa"),
+        (r"\bTa'?ala\b", "taala"),
+        (r"\bIsya'?\b", "isya"),
+        (r"\bDzuhur\b", "zuhur"),
+        (r"\bDhuha\b", "duha"),
+    ]
+    for pat, rep in phonetic_subs:
+        t = re.sub(pat, rep, t, flags=re.IGNORECASE)
 
     # 4. Mata uang Rupiah: Rp 1.850.000 atau Rp29.500.000,00
     t = re.sub(r"\bRp\.?\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\b", _replace_rupiah, t, flags=re.IGNORECASE)
@@ -191,6 +214,50 @@ def normalize_indonesian_tts(text: str) -> str:
     if t and t[-1] not in ".!?":
         t += "."
     return t
+
+
+ARABIC_BILINGUAL_PHRASES = [
+    (r"\bAssalamu'?alaikum(?:\s+warahmatullahi\s+wabarakatuh)?\b", "السَّلَامُ عَلَيْكُمْ"),
+    (r"\bWa'?alaikumussalam(?:\s+warahmatullahi\s+wabarakatuh)?\b", "وَعَلَيْكُمُ السَّلَامُ"),
+    (r"\bBismilla+h(?:irrahmanirrahim)?\b", "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"),
+    (r"\bAlhamdulilla+h\b", "الْحَمْدُ لِلَّهِ"),
+    (r"\bMasya\s*Alla+h\b", "مَا شَاءَ اللَّهُ"),
+    (r"\bInsya\s*Alla+h\b", "إِنْ شَاءَ اللَّهُ"),
+    (r"\bSubhanalla+h\b", "سُبْحَانَ اللَّهِ"),
+    (r"\bAstaghfirulla+h\b", "أَسْتَغْفِرُ اللَّهَ"),
+    (r"\bAlla+hu\s*Akbar\b", "اللَّهُ أَكْبَرُ"),
+    (r"\bJazakalla+hu\s+khairan\b", "جَزَاكَ اللَّهُ خَيْرًا"),
+    (r"\bSAW\.?\b", "صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ"),
+    (r"\bSWT\.?\b", "سُبْحَانَهُ وَتَعَالَى"),
+    (r"\bRA\.?\b", "رَضِيَ اللَّهُ عَنْهُ"),
+    (r"\bAS\.?\b", "عَلَيْهِ السَّلَامُ"),
+]
+
+_ARABIC_SCRIPT_RE = re.compile(r"([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+(?:\s+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+)*)")
+
+
+def segment_bilingual_tts(text: str) -> list[tuple[str, str]]:
+    """
+    Memecah teks campur Indonesia + Arab/Islami menjadi segmen [('id', ...), ('ar', ...)]
+    agar frasa Arab disintesis dengan frontend lang='ar' berharakat oleh PokkaTTS.
+    """
+    t = re.sub(r"[*_`~#]+", "", text.strip())
+    for pat, ar_text in ARABIC_BILINGUAL_PHRASES:
+        t = re.sub(pat, f" {ar_text} ", t, flags=re.IGNORECASE)
+
+    parts = _ARABIC_SCRIPT_RE.split(t)
+    segments: list[tuple[str, str]] = []
+    for part in parts:
+        chunk = part.strip(" ,;:-")
+        if not chunk:
+            continue
+        if _ARABIC_SCRIPT_RE.fullmatch(chunk):
+            segments.append(("ar", chunk))
+        else:
+            norm_id = normalize_indonesian_tts(chunk).rstrip(".")
+            if norm_id:
+                segments.append(("id", norm_id))
+    return segments or [("id", normalize_indonesian_tts(text))]
 
 
 if __name__ == "__main__":
