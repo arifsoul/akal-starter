@@ -161,6 +161,9 @@ class AkalVoiceEngine:
     ):
         t0 = time.perf_counter()
         resolved_voice = self._prepare_voice(voice, max_seconds=max_clone_sec)
+        if resolved_voice is None and bilingual_ar and lang == "id":
+            # Pin single speaker voice across both ID and AR segments (avoid AR defaulting to female preset)
+            resolved_voice = "id"
 
         if normalize and lang == "id" and bilingual_ar:
             segments = segment_bilingual_tts(text)
