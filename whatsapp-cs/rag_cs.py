@@ -4,6 +4,7 @@ for Akal-1B Customer Service & Business Info starter.
 Automatically indexes all .md and .txt files in ./knowledge/.
 """
 
+import difflib
 import math
 import os
 import re
@@ -30,8 +31,8 @@ _SYNONYMS = {
     "kirim": ["pengiriman", "estimasi", "same-day"],
     "rusak": ["garansi", "tukar"],
     "alamat": ["kantor", "lokasi", "sudirman", "jakarta"],
-    "toko": ["kantor", "alamat"],
-    "tokonya": ["kantor", "alamat"],
+    "toko": ["kantor", "alamat", "lokasi"],
+    "tokonya": ["kantor", "alamat", "lokasi"],
     "lokasi": ["alamat", "kantor"],
     "dimana": ["alamat", "kantor", "lokasi"],
 }
@@ -42,11 +43,20 @@ def _tokenize(text: str) -> list[str]:
     return [t for t in tokens if len(t) > 1 and t not in _STOPWORDS]
 
 
-def _expand_query_tokens(tokens: list[str]) -> list[str]:
-    expanded = list(tokens)
+def _expand_query_tokens(tokens: list[str], vocab: set[str] | None = None) -> list[str]:
+    expanded = []
+    search_pool = list((vocab or set()) | set(_SYNONYMS.keys()))
     for t in tokens:
+        expanded.append(t)
         if t in _SYNONYMS:
             expanded.extend(_SYNONYMS[t])
+        elif search_pool and (not vocab or t not in vocab):
+            close = difflib.get_close_matches(t, search_pool, n=1, cutoff=0.75)
+            if close:
+                matched = close[0]
+                expanded.append(matched)
+                if matched in _SYNONYMS:
+                    expanded.extend(_SYNONYMS[matched])
     return expanded
 
 
@@ -105,10 +115,10 @@ class KnowledgeBase:
         self.idf = {t: math.log((n_docs + 1) / (freq + 1)) + 1.0 for t, freq in df.items()}
         return len(self.chunks)
 
-    def search(self, query: str, top_k: int = 4) -> list[dict[str, str]]:
+    def search(self, query: str, top_k: int = 3) -> list[dict[str, str]]:
         if not self.chunks:
             return []
-        q_toks = _expand_query_tokens(_tokenize(query))
+        q_toks = _expand_query_tokens(_tokenize(query), set(self.idf.keys()))
         if not q_toks:
             return self.chunks[:top_k]
 
